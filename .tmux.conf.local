@@ -554,7 +554,29 @@ set -g @resurrect-hook-post-save-layout '~/.local/bin/claude-tmux-sync resurrect
 #
 # # usage: #{windows_uptime}
 # windows_uptime() {
-#   pwsh.exe -Command "\$up = Get-Uptime; if (\$up.Days -gt 0) { '{0}d {1}h {2}m' -f \$up.Days, \$up.Hours, \$up.Minutes } elseif (\$up.Hours -gt 0) { '{0}h {1}m' -f \$up.Hours, \$up.Minutes } else { '{0}m' -f \$up.Minutes }" 2>/dev/null || printf 'N/A'
+#   # cache the boot time in tmpfs and derive the uptime locally
+#   cache=/dev/shm/tmux-windows-boot-epoch
+#   [ -w /dev/shm ] || cache=${TMPDIR:-/tmp}/tmux-windows-boot-epoch
+#   now=$(date +%s)
+#   boot=
+#   [ -r "$cache" ] && read -r boot < "$cache"
+#   case $boot in ''|*[!0-9]*) boot= ;; esac
+#   if [ -n "$boot" ] && [ "$boot" -le "$now" ]; then
+#     up=$((now - boot))
+#     d=$((up / 86400)) h=$((up % 86400 / 3600)) m=$((up % 3600 / 60))
+#     if [ "$d" -gt 0 ]; then printf '%dd %dh %dm' "$d" "$h" "$m"
+#     elif [ "$h" -gt 0 ]; then printf '%dh %dm' "$h" "$m"
+#     else printf '%dm' "$m"
+#     fi
+#     return
+#   fi
+#   # cache miss: probe in the background, at most once a minute, so the status
+#   # line never blocks on interop; the next redraw picks the value up
+#   if [ -z "$(find "$cache.probe" -mmin -1 2>/dev/null)" ]; then
+#     : > "$cache.probe"
+#     (pwsh.exe -NoProfile -NonInteractive -Command '[int64]([datetimeoffset](Get-CimInstance Win32_OperatingSystem).LastBootUpTime).ToUnixTimeSeconds()' 2>/dev/null | tr -d '\r' > "$cache.tmp" && [ -s "$cache.tmp" ] && mv -f "$cache.tmp" "$cache") </dev/null >/dev/null 2>&1 &
+#   fi
+#   printf '…'
 # }
 #
 # "$@"
