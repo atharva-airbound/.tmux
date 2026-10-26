@@ -443,6 +443,9 @@ bind m run "cut -c3- '#{TMUX_CONF}' | sh -s _toggle_mouse" \; display 'mouse #{?
 bind -T copy-mode-vi MouseDragEnd1Pane send -X copy-selection
 bind -T copy-mode MouseDragEnd1Pane send -X copy-selection
 
+# let programs inside panes set the system clipboard via OSC 52
+set -s set-clipboard on
+
 # status update interval (default: 10 seconds, increased to 30 for slower status commands)
 set -g status-interval 30
 
