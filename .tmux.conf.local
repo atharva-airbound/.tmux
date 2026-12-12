@@ -507,6 +507,10 @@ set -g @resurrect-processes '"~claude --resume" claude pwsh.exe ps_exec bookocra
 # This hook rewrites each one to 'claude --resume <real session id>' so they can be restored
 set -g @resurrect-hook-post-save-layout '~/.local/bin/claude-tmux-sync resurrect'
 
+# allow only one restore at a time, so concurrent auto-restores don't resend commands into restored panes
+set -g @resurrect-hook-pre-restore-all 'mkdir "${TMUX_TMPDIR:-/tmp}/resurrect-restoring.$(tmux display -p "#{pid}")" 2>/dev/null || { kill "$SPINNER_PID" 2>/dev/null; exit 0; }'
+set -g @resurrect-hook-post-restore-all 'rmdir "${TMUX_TMPDIR:-/tmp}/resurrect-restoring.$(tmux display -p "#{pid}")" 2>/dev/null'
+
 
 # -- custom variables ----------------------------------------------------------
 
